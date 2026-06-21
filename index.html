@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detektif Data Lab: Korelasi & Sebab-Akibat</title>
+    <style>
+        /* ================= CSS3 MURNI (OFFLINE) ================= */
+        :root {
+            --bg-dark: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-light: #334155;
+            --primary: #0ea5e9;
+            --primary-hover: #0284c7;
+            --accent: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --font-main: 'Segoe UI', system-ui, sans-serif;
+            --neon-shadow: 0 0 10px rgba(14, 165, 233, 0.5);
+            --border-radius: 8px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* --- SPLASH SCREEN --- */
+#splash-screen {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    /* Ganti kode gambar latar belakang di bawah ini */
+    background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('assets/images/P1.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    z-index: 9999; color: white; transition: opacity 0.5s ease;
+}
+        .logo-container { font-size: 5rem; margin-bottom: 10px; animation: float 3s ease-in-out infinite; }
+        .subtitle { color: var(--text-muted); letter-spacing: 2px; font-size: 0.9rem; margin-top: 15px; text-transform: uppercase;}
+        
+        .loading-container { width: 350px; margin-top: 2.5rem; text-align: center; }
+        .progress-bar { width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; margin-top: 10px; }
+        .progress-fill { height: 100%; width: 0%; background: var(--primary); box-shadow: var(--neon-shadow); transition: width 0.1s linear; }
+
+        #btn-start-app {
+            margin-top: 2rem; padding: 12px 35px; font-size: 1.1rem; font-weight: bold; letter-spacing: 1px;
+            background: linear-gradient(135deg, #654321 100%); color: white;
+            border: none; border-radius: 30px; cursor: pointer; display: none; box-shadow: var(--neon-shadow);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        #btn-start-app:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 5px 15px rgba(14, 165, 233, 0.6); }
+
+        /* --- MAIN APP LAYOUT --- */
+        #main-app { display: none; flex-direction: column; height: 100%; }
+
+        header {
+            background: var(--bg-panel); padding: 1rem 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid #334155; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        header h1 { font-size: 1.4rem; color: var(--text-main); display: flex; align-items: center; gap: 10px;}
+        header h1 span { color: var(--primary); font-weight: 800; }
+
+        nav { display: flex; gap: 8px; flex-wrap: wrap;}
+        
+        .tab-btn {
+            background: transparent; border: 1px solid #475569; color: var(--text-muted);
+            padding: 8px 18px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: all 0.2s;
+        }
+        .tab-btn:hover { background: rgba(255,255,255,0.05); color: white; }
+        .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: var(--neon-shadow); }
+
+        main { flex: 1; padding: 2rem; overflow-y: auto; scroll-behavior: smooth; }
+
+        .tab-content { display: none; animation: fadeIn 0.4s ease-in; max-width: 1100px; margin: 0 auto; }
+        .tab-content.active { display: block; }
+
+        /* --- UI COMPONENTS --- */
+        .card {
+            background: var(--bg-panel); border-radius: var(--border-radius); padding: 2rem;
+            margin-bottom: 1.5rem; border: 1px solid var(--bg-light); box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+        .card-header { font-size: 1.3rem; color: var(--accent); margin-bottom: 1rem; border-bottom: 2px solid var(--bg-light); padding-bottom: 0.5rem; font-weight: 700; display: flex; align-items: center; gap:10px;}
+        .card-title { font-size: 1.1rem; color: white; font-weight: bold; margin: 1.5rem 0 0.5rem 0; }
+        
+        p { line-height: 1.7; margin-bottom: 1rem; color: #cbd5e1; }
+        ul, ol { margin-left: 1.5rem; margin-bottom: 1rem; color: #cbd5e1; line-height: 1.7; }
+        li { margin-bottom: 0.5rem; }
+
+        .btn { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px;}
+        .btn:hover { background: var(--primary-hover); transform: translateY(-2px); }
+        .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+        .btn-outline:hover { background: rgba(14, 165, 233, 0.1); }
+        .btn-reset { background: var(--bg-light); color: white; }
+        .btn-reset:hover { background: #475569; }
+        .btn-stamp { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; border-radius: 30px; font-size: 1.1rem; padding: 12px 25px; box-shadow: 0 4px 10px rgba(245, 158, 11, 0.4);}
+        .btn-stamp:hover { transform: scale(1.05); }
+
+        /* --- TABLES --- */
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; background: rgba(0,0,0,0.2); border-radius: var(--border-radius); overflow: hidden; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid var(--bg-light); }
+        th { background: rgba(14, 165, 233, 0.1); color: var(--primary); font-weight: 600; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.5px;}
+        tr:hover td { background: rgba(255,255,255,0.02); }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+
+        /* --- SIMULATION GRID --- */
+        .sim-layout { display: grid; grid-template-columns: 1.2fr 1fr; gap: 2rem; align-items: start;}
+        @media (max-width: 992px) { .sim-layout { grid-template-columns: 1fr; } }
+        
+        .sim-controls select { width: 100%; padding: 12px; border-radius: 6px; border: 1px solid var(--bg-light); background: var(--bg-dark); color: white; font-size: 1rem; margin-bottom: 10px; cursor: pointer; outline: none;}
+        
+        .table-wrapper { max-height: 250px; overflow-y: auto; margin-bottom: 15px; border: 1px solid var(--bg-light); border-radius: 6px; }
+        .table-wrapper table { margin: 0; }
+        .table-wrapper th { position: sticky; top: 0; background: var(--bg-panel); z-index: 10; border-bottom: 2px solid var(--bg-light);}
+
+        .canvas-container { background: #ffffff; border-radius: var(--border-radius); padding: 15px; position: relative; width: 100%; aspect-ratio: 4/3; box-shadow: inset 0 0 10px rgba(0,0,0,0.1); cursor: crosshair;}
+        canvas { width: 100%; height: 100%; }
+
+        .calculation-box { background: rgba(0,0,0,0.2); padding: 1.5rem; border-radius: var(--border-radius); border: 1px dashed #475569; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;}
+        .calc-item { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-family: monospace; font-size: 1rem;}
+        .calc-item span:first-child { color: var(--text-muted); }
+        .calc-item.total { grid-column: span 2; font-size: 1.2rem; font-weight: bold; color: var(--accent); border-bottom: none; margin-top: 10px; background: rgba(16, 185, 129, 0.1); padding: 10px; border-radius: 6px; }
+        .calc-item.full-width { grid-column: span 2; }
+
+        .vonis-section { background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); padding: 1.5rem; border-radius: var(--border-radius); margin-top: 2rem;}
+        .radio-group { display: flex; flex-direction: column; gap: 12px; margin: 15px 0; }
+        .radio-label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; color: #cbd5e1; padding: 10px; border-radius: 6px; transition: 0.2s;}
+        .radio-label:hover { background: rgba(255,255,255,0.05); }
+        .radio-label input { margin-top: 4px; accent-color: var(--primary); transform: scale(1.2); }
+        
+        .alert-box { background: rgba(14, 165, 233, 0.1); border-left: 4px solid var(--primary); padding: 1rem 1.5rem; margin: 1rem 0; border-radius: 0 6px 6px 0; }
+
+        /* --- PENGEMBANG CARD --- */
+        .dev-profile { display: flex; gap: 2rem; align-items: center; background: linear-gradient(135deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.9) 100%); padding: 2rem; border-radius: 12px; border: 1px solid #334155;}
+        @media (max-width: 600px) { .dev-profile { flex-direction: column; text-align: center; } }
+        .dev-avatar { width: 140px; height: 140px; border-radius: 50%; background: #1e293b; border: 4px solid var(--primary); display: flex; justify-content: center; align-items: center; overflow: hidden; flex-shrink: 0; box-shadow: 0 0 20px rgba(14, 165, 233, 0.3);}
+        .dev-info h3 { font-size: 1.8rem; color: white; margin-bottom: 0.5rem; display:flex; align-items:center; gap: 10px;}
+        .dev-info .subtitle { color: var(--primary); font-weight: 600; margin-bottom: 1rem; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 1px;}
+        .badge-container { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+        .badge { background: rgba(255,255,255,0.05); border: 1px solid #475569; color: #cbd5e1; padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; }
+
+        /* --- INPUTS & LKPD --- */
+        input[type="text"], textarea { width: 100%; padding: 12px; border-radius: 6px; border: 1px solid var(--bg-light); background: rgba(0,0,0,0.3); color: white; font-family: inherit; margin-top: 5px; outline: none; transition: border-color 0.2s;}
+        input[type="text"]:focus, textarea:focus { border-color: var(--primary); }
+        .form-group { margin-bottom: 1.5rem; }
+        .lkpd-header { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 2rem; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 8px;}
+
+        /* --- MATH FORMULA --- */
+        .math-formula { display: flex; justify-content: center; align-items: center; background: rgba(0,0,0,0.3); padding: 20px; border-radius: 8px; font-family: 'Times New Roman', serif; font-size: 1.4rem; color: var(--accent); margin: 15px 0; overflow-x: auto; }
+        .math-row { display: flex; align-items: center; gap: 10px; }
+        .math-fraction { display: flex; flex-direction: column; align-items: center; text-align: center; }
+        .math-num { border-bottom: 2px solid var(--accent); padding-bottom: 5px; width: 100%; }
+        .math-den { padding-top: 5px; }
+
+        /* --- MODAL --- */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.85); z-index: 10000; justify-content: center; align-items: center; backdrop-filter: blur(4px); }
+        .modal-box { background: var(--bg-panel); border: 1px solid var(--primary); padding: 2rem; border-radius: 12px; max-width: 480px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5); animation: fadeIn 0.3s ease-out; }
+        .modal-title { font-size: 1.4rem; font-weight: bold; margin-bottom: 15px; }
+        .modal-desc { color: var(--text-main); line-height: 1.6; margin-bottom: 25px; white-space: pre-wrap; font-size: 0.95rem; text-align: left; }
+
+        /* --- ANIMATIONS --- */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        /* --- PRINT STYLES --- */
+        @media print {
+            body { background: white; color: black; height: auto; overflow: visible;}
+            header, nav, #splash-screen, .btn { display: none !important; }
+            #main-app, main { display: block !important; height: auto !important; padding: 0 !important; overflow: visible !important;}
+            .tab-content { display: none !important; }
+            #lkpd { display: block !important; }
+            .card { border: none; box-shadow: none; background: transparent; padding: 0;}
+            input[type="text"], textarea { background: transparent; color: black; border: 1px solid #ccc; }
+            th { background: #f0f0f0; color: black; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= SPLASH SCREEN ================= -->
+    <div id="splash-screen">
+        <div class="splash-icon"><img src="assets/images/P2.png" style="width: 50%; height: auto; display: block; margin: 0.5% auto; object-fit: contain;"></div>
+<div class="splash-subtitle" style="text-shadow: 0 0 10px rgba(255,255,255,0.8), 0 0 20px var(--primary-light); font-weight: 600;">
+</div>        
+        <div class="loading-container" id="loading-ui">
+            <p id="loading-text" style="color: #ffffff;">Menyiapkan papan investigasi...</p>
+            <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+        </div>
+
+        <button id="btn-start-app" onclick="startApp()">🔍 MULAI INVESTIGASI</button>
+        <p id="ready-text" style="display:none; color: #FFFFFF; margin-top: 15px; font-weight: bold;">Markas siap. Detektif dipersilakan masuk.</p>
+    </div>
+
+    <!-- ================= MAIN APPLICATION ================= -->
+    <div id="main-app">
+        <header>
+            <h1>                <img src="assets/images/P3.png" style="width: 50px; height: auto; object-fit: contain; display: block; margin: 0;">
+<span>DETEKTIF</span> DATA LAB</h1>
+            <nav>
+                <button class="tab-btn active" onclick="switchTab('teori')">📖 Teori</button>
+                <button class="tab-btn" onclick="switchTab('prosedur')">🧭 Prosedur</button>
+                <button class="tab-btn" onclick="switchTab('simulasi')">🧪 Simulasi</button>
+                <button class="tab-btn" onclick="switchTab('lkpd')">📝 LKPD</button>
+                <button class="tab-btn" onclick="switchTab('pengembang')">👤 Pengembang</button>
+            </nav>
+        </header>
+
+        <main>
+            <!-- ================= TAB: TEORI ================= -->
+            <section id="teori" class="tab-content active">
+                <div class="card">
+                    <div class="card-header">Berkas 01 — Pengantar Kasus</div>
+                    <h3 class="card-title">📖 Apa itu Korelasi?</h3>
+                    <p>Korelasi adalah ukuran seberapa kuat dan ke arah mana dua variabel saling berhubungan secara statistik. Seorang detektif data tidak langsung percaya pada angka — ia membaca pola, lalu mempertanyakannya. Dua variabel dikatakan berkorelasi jika perubahan pada satu variabel cenderung diikuti perubahan yang konsisten pada variabel lain.</p>
+                    
+                    <h4 style="color:white; margin-top: 1.5rem; margin-bottom: 0.5rem;">Jenis Korelasi Berdasarkan Diagram Pencar (Scatter Plot)</h4>
+                    <table>
+                        <thead>
+                            <tr><th>Pola</th><th>Arti</th><th>Contoh</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Korelasi Positif</strong></td>
+                                <td>Saat X naik, Y cenderung naik</td>
+                                <td>Jam belajar ↑, nilai ujian ↑</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Korelasi Negatif</strong></td>
+                                <td>Saat X naik, Y cenderung turun</td>
+                                <td>Harga ↑, jumlah pembeli ↓</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Tidak Berkorelasi</strong></td>
+                                <td>Tidak ada pola yang jelas</td>
+                                <td>Tinggi badan vs nilai matematika</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">Berkas 02 — Alat Ukur Utama</div>
+                    <h3 class="card-title">📐 Koefisien Korelasi Pearson (r)</h3>
+                    <p>Untuk mengukur kekuatan dan arah hubungan linear dua variabel x dan y, detektif data memakai koefisien korelasi Pearson, dilambangkan <strong>r</strong>:</p>
+                    
+                    <div class="math-formula">
+                        <div class="math-row">
+                            <span>r = </span>
+                            <div class="math-fraction">
+                                <div class="math-num">N(ΣXY) − (ΣX)(ΣY)</div>
+                                <div class="math-den">√[NΣX² − (ΣX)²] [NΣY² − (ΣY)²]</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="background: rgba(14, 165, 233, 0.1); padding: 15px; border-radius: 6px; margin-bottom: 15px;">
+                        <strong style="color:var(--primary);">Keterangan:</strong>
+                        <ul style="margin-bottom: 0; margin-top: 5px; list-style-type: none; padding-left: 0; font-family: monospace; font-size: 0.95rem;">
+                            <li><span style="color:var(--accent);">r</span> = Koefisien korelasi Pearson</li>
+                            <li><span style="color:var(--accent);">N</span> = Jumlah sampel atau pasangan data</li>
+                            <li><span style="color:var(--accent);">X</span> = Nilai variabel pertama</li>
+                            <li><span style="color:var(--accent);">Y</span> = Nilai variabel kedua</li>
+                            <li><span style="color:var(--accent);">ΣX</span> = Jumlah total nilai variabel X</li>
+                            <li><span style="color:var(--accent);">ΣY</span> = Jumlah total nilai variabel Y</li>
+                            <li><span style="color:var(--accent);">ΣXY</span> = Jumlah hasil perkalian antara variabel X dan Y</li>
+                            <li><span style="color:var(--accent);">ΣX²</span> = Jumlah kuadrat dari nilai variabel X</li>
+                            <li><span style="color:var(--accent);">ΣY²</span> = Jumlah kuadrat dari nilai variabel Y</li>
+                        </ul>
+                    </div>
+
+                    <h4 style="color:white; margin-top: 1.5rem; margin-bottom: 0.5rem;">Arti Nilai Korelasi (r)</h4>
+                    <ul style="margin-bottom: 1.5rem; line-height: 1.8;">
+                        <li><strong>r = 1:</strong> Korelasi positif sempurna. Jika variabel X naik, variabel Y juga naik secara proporsional.</li>
+                        <li><strong>r = -1:</strong> Korelasi negatif sempurna. Jika variabel X naik, variabel Y akan turun.</li>
+                        <li><strong>r = 0:</strong> Tidak ada hubungan linear sama sekali antara kedua variabel.</li>
+                        <li><strong>0 &lt; r &lt; 1:</strong> Korelasi positif.</li>
+                        <li><strong>-1 &lt; r &lt; 0:</strong> Korelasi negatif.</li>
+                    </ul>
+                    
+                    <h4 style="color:white; margin-top: 1.5rem; margin-bottom: 0.5rem;">Tabel Interpretasi Kekuatan Korelasi</h4>
+                    <table>
+                        <thead>
+                            <tr><th>Rentang |r|</th><th>Kekuatan Hubungan</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>0,00 – 0,19</td><td>Sangat lemah / dapat diabaikan</td></tr>
+                            <tr><td>0,20 – 0,39</td><td>Lemah</td></tr>
+                            <tr><td>0,40 – 0,59</td><td>Sedang</td></tr>
+                            <tr><td>0,60 – 0,79</td><td>Kuat</td></tr>
+                            <tr><td>0,80 – 1,00</td><td>Sangat kuat</td></tr>
+                        </tbody>
+                    </table>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);"><em>Tanda (+/−) menunjukkan arah hubungan; besar angka menunjukkan kekuatan hubungan.</em></p>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">Berkas 03 — Jebakan Investigasi</div>
+                    <h3 class="card-title">⚠️ Korelasi ≠ Kausalitas (Sebab-Akibat)</h3>
+                    <p>Ini adalah prinsip paling penting dalam laboratorium ini: <strong>dua variabel yang berkorelasi kuat belum tentu satu menyebabkan yang lain.</strong> Banyak kasus "korelasi palsu" (spurious correlation) muncul karena adanya variabel pengganggu (confounding variable) — variabel ketiga yang sebenarnya memengaruhi keduanya.</p>
+                    
+                    <div class="alert-box">
+                        <strong style="color: var(--primary); display:block; margin-bottom:5px;">🍦 Kasus Klasik: Es Krim dan Tenggelam</strong>
+                        Data menunjukkan penjualan es krim dan jumlah insiden tenggelam naik bersamaan sepanjang tahun, dengan korelasi yang sangat kuat. Apakah es krim menyebabkan orang tenggelam? Tentu tidak. Variabel pengganggunya adalah suhu udara: cuaca panas membuat orang membeli lebih banyak es krim sekaligus lebih banyak berenang — sehingga risiko tenggelam pun meningkat.
+                    </div>
+
+                    <table>
+                        <thead>
+                            <tr><th>Kemungkinan Hubungan</th><th>Penjelasan</th><th>Contoh</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><strong>A menyebabkan B</strong></td><td>Hubungan kausal langsung</td><td>Merokok → risiko kanker paru naik</td></tr>
+                            <tr><td><strong>B menyebabkan A</strong></td><td>Arah sebab-akibat terbalik dari dugaan awal</td><td>Kepercayaan diri tinggi → nilai bagus (bukan sebaliknya)</td></tr>
+                            <tr><td><strong>C menyebabkan A dan B</strong></td><td>Variabel pengganggu (confounder)</td><td>Suhu → es krim & tenggelam</td></tr>
+                            <tr><td><strong>Kebetulan (coincidence)</strong></td><td>Tidak ada hubungan nyata, hanya pola acak</td><td>Konsumsi keju vs jumlah orang tersedak selimut*</td></tr>
+                        </tbody>
+                    </table>
+                    <p style="font-size: 0.8rem; color: var(--text-muted);">*Contoh korelasi kebetulan yang terkenal dari penelitian Tyler Vigen mengenai spurious correlations.</p>
+
+                    <h3 class="card-title" style="margin-top: 2rem;">🧩 Syarat Sederhana Menyimpulkan Sebab-Akibat</h3>
+                    <ol>
+                        <li><strong>Urutan waktu (temporalitas):</strong> penyebab harus terjadi sebelum akibat.</li>
+                        <li><strong>Mekanisme yang masuk akal:</strong> ada penjelasan logis/ilmiah mengapa A bisa memengaruhi B.</li>
+                        <li><strong>Konsistensi:</strong> pola hubungan terus muncul pada data/sampel berbeda.</li>
+                        <li><strong>Variabel pengganggu telah dikendalikan:</strong> kemungkinan ada faktor C sudah diperiksa dan disingkirkan.</li>
+                        <li><strong>Eksperimen/kontrol (jika memungkinkan):</strong> bukti terkuat datang dari eksperimen terkontrol, bukan observasi saja.</li>
+                    </ol>
+                    <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid var(--danger); padding: 10px; border-radius: 6px; text-align: center; margin-top: 15px; color: white; font-weight: bold;">
+                        ⚠ KORELASI PALSU &nbsp;&nbsp;&nbsp; ≈ KORELASI MURNI &nbsp;&nbsp;&nbsp; ✓ KAUSALITAS MUNGKIN
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= TAB: PROSEDUR ================= -->
+            <section id="prosedur" class="tab-content">
+                <div class="card">
+                    <div class="card-header">Protokol Investigasi</div>
+                    <h3 class="card-title">🧭 Prosedur Investigasi Data — 6 Langkah Detektif</h3>
+                    <p>Setiap kasus di laboratorium ini diselesaikan dengan protokol yang sama, persis seperti detektif memproses tempat kejadian perkara (TKP). Ikuti urutan ini di tab Simulasi.</p>
+                    <ol>
+                        <li><strong>Kumpulkan Data (Buka Berkas TKP).</strong> Identifikasi dua variabel yang ingin diselidiki hubungannya, lalu susun pasangan data (x, y).</li>
+                        <li><strong>Gambar Diagram Pencar.</strong> Plot setiap pasangan data sebagai titik pada bidang koordinat untuk melihat pola secara visual sebelum menghitung apa pun.</li>
+                        <li><strong>Hitung Koefisien Korelasi (r).</strong> Gunakan rumus Pearson — hitung Σx, Σy, Σxy, Σx², Σy², lalu masukkan ke rumus.</li>
+                        <li><strong>Interpretasi Kekuatan & Arah.</strong> Cocokkan nilai r dengan tabel interpretasi: lemah/sedang/kuat dan positif/negatif.</li>
+                        <li><strong>Periksa Variabel Pengganggu.</strong> Tanyakan: "Adakah variabel ketiga yang mungkin memengaruhi keduanya sekaligus?" Gunakan 5 syarat kausalitas dari tab Teori.</li>
+                        <li><strong>Tetapkan Vonis Kasus.</strong> Simpulkan: Korelasi Murni, Korelasi Palsu (ada confounder), atau Kausalitas Mungkin Berlaku — lalu cap berkas (stempel kasus).</li>
+                    </ol>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">🧮 Langkah Manual Menghitung r</h3>
+                    <p>Misalkan tersedia data berpasangan (x,y) sebanyak n. Susun tabel bantu seperti berikut sebelum memasukkannya ke rumus:</p>
+                    <table>
+                        <thead>
+                            <tr><th class="text-center">x</th><th class="text-center">y</th><th class="text-center">x²</th><th class="text-center">y²</th><th class="text-center">xy</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="text-center">x₁</td><td class="text-center">y₁</td><td class="text-center">x₁²</td><td class="text-center">y₁²</td><td class="text-center">x₁y₁</td></tr>
+                            <tr><td class="text-center">⋮</td><td class="text-center">⋮</td><td class="text-center">⋮</td><td class="text-center">⋮</td><td class="text-center">⋮</td></tr>
+                            <tr style="background: rgba(14, 165, 233, 0.1); font-weight: bold;">
+                                <td class="text-center">Σx</td><td class="text-center">Σy</td><td class="text-center">Σx²</td><td class="text-center">Σy²</td><td class="text-center">Σxy</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p><em>Tab Simulasi menghitungkan tabel ini secara otomatis dan menunjukkan setiap langkahnya — cocok untuk verifikasi hitungan manualmu.</em></p>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">🔎 Daftar Periksa Variabel Pengganggu</h3>
+                    <p>Sebelum menetapkan vonis "kausal", seorang detektif data wajib bertanya:</p>
+                    <ul style="list-style-type: none; padding-left: 0;">
+                        <li>❓ Apakah ada faktor lain yang bisa menjelaskan kedua variabel sekaligus?</li>
+                        <li>❓ Apakah arah sebab-akibat bisa terbalik (B menyebabkan A)?</li>
+                        <li>❓ Apakah datanya hanya kebetulan karena ukuran sampel kecil/musiman?</li>
+                        <li>❓ Apakah ada mekanisme ilmiah yang logis menghubungkan A dan B?</li>
+                    </ul>
+
+                    <h3 class="card-title" style="margin-top: 2rem;">🏷️ Tiga Kemungkinan Vonis Kasus</h3>
+                    <table>
+                        <thead>
+                            <tr><th>Vonis</th><th>Kapan Digunakan</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><strong>KAUSALITAS MUNGKIN</strong></td><td>r kuat, arah hubungan masuk akal, confounder utama sudah dipertimbangkan dan tidak menjelaskan semuanya.</td></tr>
+                            <tr><td><strong>KORELASI MURNI</strong></td><td>r cukup berarti, namun bukti kausalitas belum cukup kuat / belum bisa dipastikan tanpa eksperimen lebih lanjut.</td></tr>
+                            <tr><td><strong>KORELASI PALSU</strong></td><td>r tinggi, tetapi ada variabel pengganggu yang jelas menjelaskan hubungan tersebut.</td></tr>
+                        </tbody>
+                    </table>
+                    
+                    <div style="text-align: center; margin-top: 20px;">
+                        <button class="btn" onclick="switchTab('simulasi')">🧪 Lanjut ke Simulasi →</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= TAB: SIMULASI ================= -->
+            <section id="simulasi" class="tab-content">
+                <div class="card">
+                    <div class="card-header">Ruang Investigasi</div>
+                    <div class="sim-layout">
+                        
+                        <!-- LEFT SIDE: Controls, Table, Canvas -->
+                        <div class="sim-left">
+                            <div class="sim-controls">
+                                <h3 class="card-title" style="margin-top:0;">🧪 Papan Bukti — Pilih Berkas Kasus</h3>
+                                <p style="font-size: 0.9rem; color: #cbd5e1; margin-bottom: 10px; line-height: 1.6;">Pilih salah satu berkas kasus di bawah. Setiap titik pada papan bukti bisa kamu geser (drag) untuk melihat bagaimana koefisien korelasi berubah secara langsung — sangat berguna untuk memahami betapa sensitifnya r terhadap titik-titik pencilan (outlier).</p>
+                                
+                                <select id="caseSelect" onchange="loadCase()">
+                                    <option value="case_jam">📚 Kasus: Jam Belajar & Nilai</option>
+                                    <option value="case_buku">📖 Kasus: Jumlah Buku & Prestasi</option>
+                                    <option value="case_pemadam">🚒 Kasus: Pemadam & Kerugian</option>
+                                    <option value="case_tinggi">📏 Kasus: Tinggi & Nilai Mat</option>
+                                    <option value="case_kopi">☕ Kasus: Kopi & Produktivitas</option>
+                                    <option value="manual">✏️ Kasus Kustom (Papan Kosong)</option>
+                                </select>
+                                
+                                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                                    <button class="btn btn-outline" onclick="refreshData()" style="flex:1;">🔄 Ambil Data Baru (Refresh)</button>
+                                    <button class="btn btn-reset" onclick="resetData()" style="flex:1;">⟲ Kosongkan Papan</button>
+                                </div>
+                            </div>
+
+                            <!-- Realtime Table -->
+                            <div class="table-wrapper">
+                                <h4 id="table-title" style="color: white; background: rgba(0,0,0,0.3); padding: 10px; margin: 0; border-bottom: 1px solid var(--bg-light); text-align: center;">Berkas Data</h4>
+                                <table id="simTable">
+                                    <thead><tr><th class="text-center">No</th><th class="text-center">X</th><th class="text-center">Y</th></tr></thead>
+                                    <tbody id="simTableBody"></tbody>
+                                </table>
+                            </div>
+
+                            <p style="font-size: 0.85rem; color: var(--text-muted); text-align: center; margin: 15px 0 5px 0;">(Seret titik biru untuk bereksperimen · Klik papan kosong (mode Kustom) untuk menambah titik)</p>
+                            <div class="canvas-container">
+                                <canvas id="plotCanvas" width="600" height="400"></canvas>
+                            </div>
+                            
+                            <!-- Case Narration -->
+                            <div class="alert-box" style="margin-top: 15px;">
+                                <strong id="narasi-title" style="color: var(--primary); display:block; margin-bottom:5px;">📂 Narasi Kasus</strong>
+                                <span id="narasi-text">Pilih kasus untuk melihat deskripsi berkas investigasi di sini.</span>
+                            </div>
+                        </div>
+
+                        <!-- RIGHT SIDE: Stats & Vonis -->
+                        <div class="sim-right">
+                            <h3 class="card-title" style="margin-top:0; border-bottom: 1px solid var(--bg-light); padding-bottom:10px;">📊 Hasil Hitung Otomatis</h3>
+                            
+                            <div class="calculation-box">
+                                <div class="calc-item full-width">
+                                    <span>n (jumlah data)</span><span id="stat-n" style="color:white; font-weight:bold;">0</span>
+                                </div>
+                                <div class="calc-item"><span>Σx</span><span id="stat-sumX">0</span></div>
+                                <div class="calc-item"><span>Σy</span><span id="stat-sumY">0</span></div>
+                                <div class="calc-item"><span>Σx²</span><span id="stat-sumX2">0</span></div>
+                                <div class="calc-item"><span>Σy²</span><span id="stat-sumY2">0</span></div>
+                                <div class="calc-item full-width"><span>Σxy</span><span id="stat-sumXY">0</span></div>
+                                <div class="calc-item full-width"><span>Pembilang: N(Σxy)−(Σx)(Σy)</span><span id="stat-num">0</span></div>
+                                <div class="calc-item full-width"><span>Penyebut: √[ {N(Σx²) − (Σx)²} · {N(Σy²) − (Σy)²} ]</span><span id="stat-den">0</span></div>
+                                
+                                <div class="calc-item total">
+                                    <span style="color:var(--text-main);">Koefisien r =</span>
+                                    <span id="stat-r" style="font-size: 1.5rem;">0.000</span>
+                                </div>
+                                <div class="calc-item full-width" style="border:none; text-align: center; justify-content: center;">
+                                    <span id="stat-interpretation" style="font-size: 0.95rem; font-weight: normal; color: var(--text-muted);">Tarik titik atau tambah data...</span>
+                                </div>
+                            </div>
+
+                            <!-- Legend -->
+                            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); margin-top: 10px; padding: 0 10px;">
+                                <span>−1 Negatif Kuat</span><span>0</span><span>+1 Positif Kuat</span>
+                            </div>
+                            <div style="height: 4px; background: linear-gradient(to right, #ef4444 0%, #94a3b8 50%, #10b981 100%); border-radius: 2px; margin: 5px 10px;"></div>
+
+                            <!-- Vonis UI -->
+                            <div class="vonis-section">
+                                <h3 style="color:white; font-size: 1.1rem; margin-bottom: 10px;">⚖️ Tetapkan Vonis Kasus</h3>
+                                <p style="font-size: 0.85rem; color: #cbd5e1;">Berdasarkan nilai r dan narasi, pilih vonis yang tepat, lalu cap berkas investigasi ini.</p>
+                                
+                                <div class="radio-group" id="vonisGroup">
+                                    <label class="radio-label">
+                                        <input type="radio" name="vonis" value="kausalitas">
+                                        <div><strong>✅ Kausalitas Mungkin Berlaku</strong><br><span style="font-size: 0.8rem; color: var(--text-muted);">Hubungan kuat, arah masuk akal, confounder besar sudah dipertimbangkan.</span></div>
+                                    </label>
+                                    <label class="radio-label">
+                                        <input type="radio" name="vonis" value="murni">
+                                        <div><strong>➖ Korelasi Murni (Belum Tentu Kausal)</strong><br><span style="font-size: 0.8rem; color: var(--text-muted);">Hubungan ada, tapi bukti kausalitas belum cukup.</span></div>
+                                    </label>
+                                    <label class="radio-label">
+                                        <input type="radio" name="vonis" value="palsu">
+                                        <div><strong>🚫 Korelasi Palsu</strong><br><span style="font-size: 0.8rem; color: var(--text-muted);">Ada variabel pengganggu yang menjelaskan hubungan ini.</span></div>
+                                    </label>
+                                </div>
+
+                                <div class="form-group" style="margin-top: 15px; margin-bottom: 5px;">
+                                    <label style="display:block; color:white; margin-bottom:5px; font-weight:600;">Alasan Pemilihan Vonis:</label>
+                                    <textarea id="vonis-alasan" rows="3" placeholder="Tuliskan argumen logis dan variabel pengganggu (jika ada)..." style="width: 100%; padding: 10px; border-radius: 6px; background: rgba(0,0,0,0.3); color: white; border: 1px solid var(--bg-light);"></textarea>
+                                </div>
+
+                                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                                    <button class="btn btn-stamp" style="flex: 2;" onclick="stampCase()">🔨 Stempel Berkas Kasus</button>
+                                    <button class="btn btn-reset" style="flex: 1;" onclick="resetVonis()">⟲ Reset Vonis</button>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= TAB: LKPD ================= -->
+            <section id="lkpd" class="tab-content">
+                <div class="card">
+                    <div class="card-header" style="justify-content: space-between;">
+                        <span>Lembar Kerja Peserta Didik</span>
+                        <div style="display:flex; gap:10px;">
+                            <button class="btn btn-outline" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+                            <button class="btn btn-reset" onclick="clearLKPD()">⟲ Bersihkan</button>
+                        </div>
+                    </div>
+                    
+                    <h2 style="text-align: center; color: white; margin-bottom: 20px;">📝 LKPD — Investigasi Korelasi & Sebab-Akibat</h2>
+                    
+                    <div class="lkpd-header">
+                        <div class="form-group"><label>Nama Detektif</label><input type="text" class="lkpd-input"></div>
+                        <div class="form-group"><label>Kelas / Fase</label><input type="text" class="lkpd-input"></div>
+                        <div class="form-group" style="grid-column: span 2;"><label>Tanggal Investigasi</label><input type="text" class="lkpd-input" style="width:50%;"></div>
+                    </div>
+
+                    <div style="background: rgba(14, 165, 233, 0.1); padding: 15px; border-radius: 6px; margin-bottom: 20px;">
+                        <strong>Tujuan Pembelajaran:</strong> Peserta didik mampu menghitung dan menginterpretasikan koefisien korelasi Pearson, serta membedakan korelasi murni dari hubungan sebab-akibat melalui analisis variabel pengganggu.
+                    </div>
+
+                    <h3 class="card-title" id="lkpd-studi-kasus-title">Bagian A — Studi Kasus</h3>
+                    <p>Berikut data pengamatan yang diambil dari berkas investigasi:</p>
+                    <table>
+                        <thead id="lkpd-table-head"><tr><th>No</th><th>Sumbu X</th><th>Sumbu Y</th></tr></thead>
+                        <tbody id="lkpd-table-body">
+                            <tr><td>-</td><td>-</td><td>-</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div class="form-group">
+                        <label><strong>1. Hitunglah ΣX, ΣY, ΣX², ΣY², dan ΣXY dari data di atas pada tabel kerja berikut:</strong></label>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);"><em>Lanjutkan sendiri di kertas/buku catatan untuk seluruh data.</em></p>
+                        <table>
+                            <thead><tr><th>X</th><th>Y</th><th>X²</th><th>Y²</th><th>XY</th></tr></thead>
+                            <tbody><tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr></tbody>
+                            <tfoot style="background: rgba(0,0,0,0.3);">
+                                <tr>
+                                    <td>ΣX = <input type="text" style="width: 60px; padding:5px;"></td>
+                                    <td>ΣY = <input type="text" style="width: 60px; padding:5px;"></td>
+                                    <td>ΣX² = <input type="text" style="width: 60px; padding:5px;"></td>
+                                    <td>ΣY² = <input type="text" style="width: 60px; padding:5px;"></td>
+                                    <td>ΣXY = <input type="text" style="width: 60px; padding:5px;"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <div class="form-group">
+                        <label><strong>2. Hitung nilai r menggunakan rumus Pearson. Tunjukkan langkah perhitunganmu:</strong></label>
+                        <textarea rows="4" class="lkpd-input"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label id="lkpd-q3"><strong>3. Bandingkan jawabanmu dengan hasil otomatis pada tab Simulasi. Apakah hasilnya sama?</strong></label>
+                        <textarea rows="2" class="lkpd-input"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label id="lkpd-q4"><strong>4. Menurutmu, apakah perubahan pada variabel X memengaruhi variabel Y? Jelaskan secara logis berdasarkan 5 syarat kausalitas!</strong></label>
+                        <textarea rows="3" class="lkpd-input"></textarea>
+                    </div>
+
+                    <h3 class="card-title" style="margin-top: 2rem; border-top: 1px solid var(--bg-light); padding-top: 2rem;">Bagian B — Analisis Lanjutan</h3>
+                    <div class="form-group">
+                        <label><strong>1. Pilih salah satu kasus lain di tab Simulasi. Tuliskan nama kasusnya, nilai r yang diperoleh, dan vonismu beserta alasan.</strong></label>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                            <input type="text" placeholder="Nama Kasus..." class="lkpd-input">
+                            <input type="text" placeholder="Nilai r..." class="lkpd-input">
+                        </div>
+                        <textarea rows="3" placeholder="Vonis & Alasan..." class="lkpd-input"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label><strong>2. Sebutkan variabel pengganggu (jika ada) yang kamu temukan pada kasus tersebut:</strong></label>
+                        <textarea rows="2" class="lkpd-input"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label><strong>3. Buatlah satu contoh kasus korelasi-tanpa-kausalitas dari kehidupan sehari-harimu sendiri (boleh rekaan, tetapi masuk akal):</strong></label>
+                        <textarea rows="3" class="lkpd-input"></textarea>
+                    </div>
+
+                    <h3 class="card-title" style="margin-top: 2rem; border-top: 1px solid var(--bg-light); padding-top: 2rem;">Bagian C — Refleksi Berpikir Kritis</h3>
+                    <div class="form-group">
+                        <label><strong>1. Mengapa media atau berita kadang keliru menyimpulkan sebab-akibat hanya dari data korelasi? Apa risikonya bagi masyarakat?</strong></label>
+                        <textarea rows="3" class="lkpd-input"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label><strong>2. Sebutkan satu langkah dari Protokol Investigasi (tab Prosedur) yang menurutmu paling sering dilewatkan orang ketika membaca berita data. Mengapa?</strong></label>
+                        <textarea rows="3" class="lkpd-input"></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= TAB: PENGEMBANG ================= -->
+            <section id="pengembang" class="tab-content">
+                <div class="card dev-profile">
+<div class="dev-avatar">
+    <img src="assets/images/foto_idvan.jpg" alt="Foto Idvan" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
+</div>
+                    <div class="dev-info">
+                        <div class="subtitle">Berkas Personalia</div>
+                        <h3>👤 Idvan Aprizal Bintara</h3>
+                        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom: 15px;">PENGEMBANG & PERANCANG LABORATORIUM MAYA</p>
+                        
+                        <div class="badge-container">
+                            <span class="badge">🏫 Guru Matematika SMAN 1 Bantarujeg</span>
+                            <span class="badge">🧩 Fasilitator Pembelajaran Mendalam Provinsi Jawa Barat</span>
+                            <span class="badge">🏆 Guru Berprestasi Provinsi Jawa Barat 2024</span>
+                            <span class="badge">🎖️ Finalis Duta Teknologi Kemendikdasmen Provinsi Jawa Barat 2022</span>
+                            <span class="badge">🖩 Master Trainer Casio Education Indonesia</span>
+                            <span class="badge">🎓 Tutor FKIP Universitas Terbuka</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 1.5rem;">
+                    <div class="card-header">ℹ️ Tentang Laboratorium Ini</div>
+                    <p><strong>Detektif Data Lab</strong> dikembangkan sebagai laboratorium maya matematika interaktif untuk materi <strong>Korelasi dan Sebab-Akibat (Fase F)</strong>, dirancang agar peserta didik berperan aktif sebagai <em>Data Detective</em> yang menyelidiki, menghitung, dan menyimpulkan hubungan antarvariabel berbasis bukti — bukan sekadar membaca materi secara pasif.</p>
+                    <p>Seluruh aplikasi berjalan sepenuhnya secara <strong>luring (offline) dalam satu paket berkas HTML</strong>, tanpa memerlukan koneksi internet, server, atau instalasi tambahan.</p>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ================= CUSTOM MODAL ================= -->
+    <div id="custom-modal" class="modal-overlay">
+        <div class="modal-box">
+            <h3 id="modal-title" class="modal-title">Title</h3>
+            <p id="modal-desc" class="modal-desc">Description</p>
+            <div style="display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; justify-content: center;">
+                <button class="btn btn-outline" onclick="closeModalAndGoToLKPD();">Lanjutkan ke LKPD</button>
+                <button class="btn btn-reset" onclick="closeModalAndReset();">Ulangi Vonis Kasus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= JAVASCRIPT & AUDIO ENGINE (OFFLINE) ================= -->
+    <script>
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+        let bgmOscillator;
+        let bgmGain;
+        let tickTockInterval;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new AudioContext();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playSound(type) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+            
+            if (type === 'click') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(800, now); osc.frequency.exponentialRampToValueAtTime(1200, now + 0.05);
+                gainNode.gain.setValueAtTime(0.1, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                osc.start(now); osc.stop(now + 0.05);
+            } else if (type === 'transition') {
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(300, now); osc.frequency.linearRampToValueAtTime(600, now + 0.1);
+                gainNode.gain.setValueAtTime(0.1, now); gainNode.gain.linearRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now); osc.stop(now + 0.1);
+            } else if (type === 'correct') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.linearRampToValueAtTime(0, now + 0.4);
+                osc.start(now); osc.stop(now + 0.4);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(80, now + 0.3);
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now); osc.stop(now + 0.3);
+            } else if (type === 'stamp') {
+                osc.type = 'square'; osc.frequency.setValueAtTime(150, now); osc.frequency.exponentialRampToValueAtTime(50, now + 0.2);
+                gainNode.gain.setValueAtTime(0.3, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now); osc.stop(now + 0.2);
+            }
+        }
+
+        function startBGM() {
+            if (!audioCtx) return;
+            // Ambient drone
+            bgmOscillator = audioCtx.createOscillator();
+            bgmGain = audioCtx.createGain();
+            bgmOscillator.type = 'sine'; bgmOscillator.frequency.value = 110;
+            bgmGain.gain.value = 0.03;
+            bgmOscillator.connect(bgmGain); bgmGain.connect(audioCtx.destination);
+            bgmOscillator.start();
+
+            // Ticking Clock (Detektif Vibe)
+            let isTick = true;
+            if(tickTockInterval) clearInterval(tickTockInterval);
+            tickTockInterval = setInterval(() => {
+                if(audioCtx.state === 'suspended') return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square'; 
+                osc.frequency.setValueAtTime(isTick ? 1000 : 800, audioCtx.currentTime);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                gain.gain.setValueAtTime(0.015, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.03);
+                osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime + 0.03);
+                isTick = !isTick;
+            }, 1000);
+        }
+
+        // --- SPLASH SCREEN LOGIC ---
+        window.onload = () => {
+            let progress = 0;
+            const progressEl = document.getElementById('progress');
+            const interval = setInterval(() => {
+                progress += Math.random() * 15;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    document.getElementById('loading-text').style.display = 'none';
+                    document.getElementById('loading-ui').style.display = 'none';
+                    document.getElementById('ready-text').style.display = 'block';
+                    document.getElementById('btn-start-app').style.display = 'block';
+                }
+                progressEl.style.width = progress + '%';
+            }, 150);
+            
+            initCanvas();
+            loadCase();
+        };
+
+        function startApp() {
+            initAudio(); playSound('transition'); startBGM();
+            document.getElementById('splash-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('splash-screen').style.display = 'none';
+                document.getElementById('main-app').style.display = 'flex';
+            }, 800);
+        }
+
+        function switchTab(tabId) {
+            playSound('transition');
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+            if(tabId === 'simulasi') drawChart();
+        }
+
+        function clearLKPD() {
+            playSound('click');
+            document.querySelectorAll('.lkpd-input').forEach(input => input.value = '');
+        }
+
+        function showModal(title, msg, color) {
+            document.getElementById('modal-title').innerHTML = title;
+            document.getElementById('modal-title').style.color = color;
+            document.getElementById('modal-desc').innerText = msg;
+            document.getElementById('custom-modal').style.display = 'flex';
+        }
+
+        function closeModalAndGoToLKPD() {
+            playSound('click');
+            document.getElementById('custom-modal').style.display = 'none';
+            switchTab('lkpd');
+        }
+
+        function closeModalAndReset() {
+            playSound('click');
+            document.getElementById('custom-modal').style.display = 'none';
+            resetVonis();
+        }
+
+        function stampCase() {
+            const selected = document.querySelector('input[name="vonis"]:checked');
+            const alasan = document.getElementById('vonis-alasan').value.trim();
+
+            if(!selected) { 
+                playSound('wrong');
+                showModal("⚠️ Peringatan", "Detektif, pilih vonis terlebih dahulu!", "var(--warning)");
+                return; 
+            }
+            if(!alasan) {
+                playSound('wrong');
+                showModal("⚠️ Peringatan", "Tuliskan alasan pemilihan vonis Anda sebelum menyegel berkas!", "var(--warning)");
+                return;
+            }
+            
+            const vonisVal = selected.value;
+            let title = "";
+            let feedback = "";
+            let color = "var(--text-main)";
+
+            if (currentCaseDef.title === "📂 Mode Kustom") {
+                playSound('correct');
+                title = "✅ BERKAS DISEGEL (KUSTOM)";
+                feedback = `Vonis: ${selected.nextElementSibling.innerText.split('\n')[0]}\n\nData kustom diterima. Pastikan Anda telah menganalisis mekanisme logis dan variabel pengganggunya secara mandiri.`;
+                color = "var(--accent)";
+            } else {
+                if (vonisVal === currentCaseDef.correctVonis) {
+                    playSound('correct');
+                    title = "✅ KASUS TERPECAHKAN";
+                    feedback = currentCaseDef.feedbackCorrect;
+                    color = "var(--accent)";
+                } else {
+                    playSound('wrong');
+                    title = "🚫 VONIS PERLU DITINJAU ULANG";
+                    feedback = currentCaseDef.feedbackIncorrect;
+                    color = "var(--danger)";
+                }
+                
+                feedback += `\n\n---\n📌 Catatan Detektif: Jika Anda telah menggeser titik grafik dari posisi awalnya, ingatlah bahwa Kunci Jawaban ini dievaluasi berdasarkan fakta logis fenomena dunia nyata yang asli pada kasus ini.`;
+            }
+
+            showModal(title, feedback, color);
+        }
+
+        function resetVonis() {
+            playSound('click');
+            document.querySelectorAll('input[name="vonis"]').forEach(radio => radio.checked = false);
+            document.getElementById('vonis-alasan').value = '';
+        }
+
+        // --- DATA CASES GENERATOR ---
+        function generateCaseData(def) {
+            if (def.title === "📂 Mode Kustom") return [];
+            let generatedData = [];
+            for (let i = 0; i < 12; i++) { // Generate 12 points
+                let x = def.minX + Math.random() * (def.maxX - def.minX);
+                let noise = (Math.random() - 0.5) * ((def.maxY - def.minY) * 0.3);
+                let y;
+                
+                if (def.correlation === 'positive') {
+                    let prop = (x - def.minX) / (def.maxX - def.minX);
+                    y = def.minY + prop * (def.maxY - def.minY) + noise;
+                } else if (def.correlation === 'negative') {
+                    let prop = (x - def.minX) / (def.maxX - def.minX);
+                    y = def.maxY - prop * (def.maxY - def.minY) + noise;
+                } else if (def.correlation === 'curve') {
+                    // Parabola curve (e.g. coffee overdose)
+                    let midX = (def.minX + def.maxX) / 2;
+                    let dist = Math.abs(x - midX);
+                    let maxDist = (def.maxX - def.minX) / 2;
+                    let prop = 1 - Math.pow(dist / maxDist, 2); 
+                    y = def.minY + prop * (def.maxY - def.minY) + noise;
+                } else { // 'none'
+                    y = def.minY + Math.random() * (def.maxY - def.minY);
+                }
+                
+                y = Math.max(def.minY, Math.min(def.maxY, y));
+                
+                // Pembulatan sesuai logika realita (desimal atau bilangan bulat)
+                x = def.isIntX ? Math.round(x) : parseFloat(x.toFixed(1));
+                y = def.isIntY ? Math.round(y) : parseFloat(y.toFixed(1));
+                
+                generatedData.push({x: x, y: y});
+            }
+            // Sort by X so table looks neat
+            return generatedData.sort((a,b) => a.x - b.x);
+        }
+
+        const caseDefinitions = {
+            case_jam: {
+                title: "📂 Narasi Kasus — 📚 Jam Belajar & Nilai",
+                tableTitle: "Berkas: Jam Belajar vs Nilai Ujian",
+                desc: "Hipotesis: Semakin lama belajar, nilai semakin tinggi. Coba geser salah satu titik (misal anak yang belajar lama tapi nilainya hancur karena sakit) dan lihat efek *outlier* pada nilai r!",
+                baseData: [], 
+                minX: 1, maxX: 8, isIntX: false, // jam bisa desimal (e.g., 2.5 jam)
+                minY: 40, maxY: 95, isIntY: true, // nilai bulat
+                correlation: 'positive',
+                rangeX: [0, 10], rangeY: [0, 100],
+                xAxisLabel: "Jam Belajar", yAxisLabel: "Nilai Ujian",
+                correctVonis: "kausalitas",
+                feedbackCorrect: "Tepat! Hubungan ini kuat, arah masuk akal (waktu belajar lebih lama → pemahaman materi lebih baik), dan mekanismenya logis. Catatan: faktor lain seperti kualitas belajar dan motivasi tetap baik untuk dipertimbangkan, tetapi bukti di sini cukup kuat untuk dugaan kausal.",
+                feedbackIncorrect: "Kurang tepat. Tidak ada indikasi kuat variabel pengganggu utama di sini; hubungan jam belajar dan nilai punya mekanisme logis langsung (belajar membuat paham, paham membuat nilai bagus)."
+            },
+            case_buku: {
+                title: "📂 Narasi Kasus — 📖 Jumlah Buku & Prestasi",
+                tableTitle: "Berkas: Jumlah Buku vs Prestasi Akademik",
+                desc: "Sebuah survei menemukan rumah dengan banyak buku cenderung dihuni anak berprestasi. Apakah sekadar membelikan buku otomatis membuat anak pintar, atau ada faktor *sosial ekonomi/pendidikan orang tua*?",
+                baseData: [],
+                minX: 10, maxX: 150, isIntX: true, // buku harus bulat
+                minY: 50, maxY: 100, isIntY: true, 
+                correlation: 'positive',
+                rangeX: [0, 200], rangeY: [0, 100],
+                xAxisLabel: "Jumlah Buku", yAxisLabel: "Prestasi",
+                correctVonis: "palsu",
+                feedbackCorrect: "Tepat! Korelasi ini kemungkinan besar digerakkan oleh variabel pengganggu (seperti tingkat pendidikan orang tua atau status sosial ekonomi). Membeli buku saja tanpa ada interaksi atau budaya membaca tidak otomatis meningkatkan prestasi.",
+                feedbackIncorrect: "Kurang tepat. Apakah sekadar menumpuk buku di rumah akan membuat anak pintar secara otomatis tanpa ada yang mengajari? Coba pikirkan faktor keluarga atau lingkungan sebagai variabel pengganggu (confounder)."
+            },
+            case_pemadam: {
+                title: "📂 Narasi Kasus — 🚒 Pemadam & Kerugian",
+                tableTitle: "Berkas: Truk Pemadam vs Kerugian",
+                desc: "Makin banyak truk pemadam yang datang, makin besar kerugian properti akibat kebakaran. Haruskah kita melarang pemadam datang? Temukan *Confounding Variable*-nya (Petunjuk: Ukuran Api).",
+                baseData: [],
+                minX: 1, maxX: 8, isIntX: true, // truk harus bulat
+                minY: 10, maxY: 90, isIntY: true, 
+                correlation: 'positive',
+                rangeX: [0, 10], rangeY: [0, 100],
+                xAxisLabel: "Jumlah Truk", yAxisLabel: "Kerugian (Juta)",
+                correctVonis: "palsu",
+                feedbackCorrect: "Tepat! Ini adalah korelasi palsu klasik. Variabel pengganggunya adalah 'Besarnya Api'. Api yang besar menyebabkan kerugian besar DAN memanggil lebih banyak truk pemadam secara bersamaan.",
+                feedbackIncorrect: "Kurang tepat. Jika pemadam menyebabkan kerugian, haruskah kita berhenti memanggil mereka? Tentu tidak! Pikirkan apa yang membuat truk pemadam datang dan kerugian menjadi besar di saat bersamaan."
+            },
+            case_tinggi: {
+                title: "📂 Narasi Kasus — 📏 Tinggi & Nilai Mat",
+                tableTitle: "Berkas: Tinggi Badan vs Nilai Matematika",
+                desc: "Data siswa SMA dikumpulkan. Apakah siswa yang lebih tinggi otomatis lebih jago matematika? Perhatikan pola sebaran datanya.",
+                baseData: [],
+                minX: 145, maxX: 180, isIntX: true, // tinggi (cm) bulat
+                minY: 40, maxY: 100, isIntY: true,
+                correlation: 'none', // tidak ada korelasi linear
+                rangeX: [140, 190], rangeY: [0, 100],
+                xAxisLabel: "Tinggi (cm)", yAxisLabel: "Nilai Matematika",
+                correctVonis: "murni",
+                feedbackCorrect: "Tepat! Ini hanya korelasi kebetulan (tidak ada korelasi bermakna secara logis). Tinggi badan tidak memiliki mekanisme ilmiah untuk memengaruhi kemampuan matematika anak SMA.",
+                feedbackIncorrect: "Kurang tepat. Coba perhatikan lagi datanya, bentuknya acak. Apakah ada mekanisme logis yang menghubungkan tulang panjang dengan kemampuan aljabar?"
+            },
+            case_kopi: {
+                title: "📂 Narasi Kasus — ☕ Kopi & Produktivitas",
+                tableTitle: "Berkas: Konsumsi Kopi vs Produktivitas",
+                desc: "Minum kopi meningkatkan fokus. Tapi bagaimana jika terlalu banyak minum kopi (overdosis kafein)? Titik ini berbentuk kurva, coba selidiki nilai *linear* r-nya.",
+                baseData: [],
+                minX: 0, maxX: 6, isIntX: true, // gelas kopi bulat
+                minY: 40, maxY: 100, isIntY: true,
+                correlation: 'curve', // parabolik
+                rangeX: [0, 8], rangeY: [0, 100],
+                xAxisLabel: "Gelas Kopi", yAxisLabel: "Produktivitas",
+                correctVonis: "murni",
+                feedbackCorrect: "Pilihan yang aman! Memang ada unsur kausalitas, namun karena hubungannya melengkung (kopi berlebih justru menurunkan produktivitas), menyimpulkan kausalitas linear murni bisa keliru. Kasus ini membuktikan r Pearson hanya mendeteksi garis lurus!",
+                feedbackIncorrect: "Tinjau kembali. Kafein secara medis memengaruhi fokus, tapi hubungannya tidak terus lurus naik. Karena membentuk kurva, model linear biasa tidak sepenuhnya tepat. Nilai korelasi Pearson-nya bisa sangat mengecoh."
+            },
+            manual: {
+                title: "📂 Mode Kustom", 
+                tableTitle: "Berkas Kustom (Papan Kosong)",
+                desc: "Papan kosong. Klik pada kanvas untuk menambahkan titik-titik data investigasimu sendiri.",
+                baseData: [], rangeX: [0, 100], rangeY: [0, 100],
+                xAxisLabel: "Sumbu X", yAxisLabel: "Sumbu Y",
+                correctVonis: "any"
+            }
+        };
+
+        // --- SIMULATION LOGIC ---
+        const canvas = document.getElementById('plotCanvas');
+        const ctx = canvas.getContext('2d');
+        let dataPoints = [];
+        let currentCaseDef = null;
+        let isDragging = false;
+        let dragIndex = -1;
+
+        function loadCase(isRefresh = false) {
+            playSound('click');
+            const selected = document.getElementById('caseSelect').value;
+            currentCaseDef = caseDefinitions[selected];
+            
+            document.getElementById('narasi-title').innerText = currentCaseDef.title;
+            document.getElementById('narasi-text').innerText = currentCaseDef.desc;
+            document.getElementById('table-title').innerText = currentCaseDef.tableTitle;
+            
+            if (selected === 'manual') {
+                dataPoints = [];
+                currentCaseDef.baseData = [];
+            } else {
+                if (isRefresh || !currentCaseDef.baseData || currentCaseDef.baseData.length === 0) {
+                    currentCaseDef.baseData = generateCaseData(currentCaseDef);
+                }
+                // Salin data dasar ke array aktif agar manipulasi tidak mengubah sumber asli sampai direfresh
+                dataPoints = JSON.parse(JSON.stringify(currentCaseDef.baseData));
+            }
+            
+            // Auto scroll table to top
+            document.querySelector('.table-wrapper').scrollTop = 0;
+            processUpdate();
+            updateLKPDUI(currentCaseDef);
+        }
+
+        function updateLKPDUI(caseDef) {
+            const isCustom = caseDef.title === "📂 Mode Kustom";
+            const tableTitleText = isCustom ? "Berkas Kustom" : caseDef.tableTitle.replace('Berkas: ', '');
+            
+            document.getElementById('lkpd-studi-kasus-title').innerText = `Bagian A — Studi Kasus: ${tableTitleText}`;
+            document.getElementById('lkpd-table-head').innerHTML = `<tr><th class="text-center">No</th><th class="text-center">${caseDef.xAxisLabel} (X)</th><th class="text-center">${caseDef.yAxisLabel} (Y)</th></tr>`;
+            
+            let tbodyHtml = '';
+            // Tampilkan seluruh 12 data hasil generator di LKPD
+            const limit = Math.min(caseDef.baseData.length, 12);
+            for(let i=0; i<limit; i++) {
+                tbodyHtml += `<tr><td class="text-center">${i+1}</td><td class="text-center">${caseDef.baseData[i].x}</td><td class="text-center">${caseDef.baseData[i].y}</td></tr>`;
+            }
+            if (caseDef.baseData.length === 0) {
+               tbodyHtml = `<tr><td colspan="3" class="text-center"><em>Data belum dimasukkan. Silakan tambahkan titik data di tab Simulasi terlebih dahulu.</em></td></tr>`;
+            }
+            document.getElementById('lkpd-table-body').innerHTML = tbodyHtml;
+            
+            document.getElementById('lkpd-q3').innerHTML = `<strong>3. Bandingkan jawabanmu dengan hasil otomatis pada tab Simulasi (Kasus: ${tableTitleText}). Apakah hasilnya sama?</strong>`;
+            document.getElementById('lkpd-q4').innerHTML = `<strong>4. Menurutmu, apakah perubahan pada ${caseDef.xAxisLabel} memengaruhi ${caseDef.yAxisLabel}? Jelaskan secara logis berdasarkan 5 syarat kausalitas!</strong>`;
+        }
+
+        function refreshData() { loadCase(true); }
+
+        function resetData() {
+            playSound('transition');
+            dataPoints = [];
+            if(document.getElementById('caseSelect').value !== 'manual') {
+                loadCase(false);
+            } else {
+                processUpdate();
+            }
+        }
+
+        function processUpdate() {
+            updateStats();
+            updateTable();
+            drawChart();
+        }
+
+        function getCanvasCoords(valX, valY) {
+            const rx = currentCaseDef.rangeX;
+            const ry = currentCaseDef.rangeY;
+            const px = ((valX - rx[0]) / (rx[1] - rx[0])) * (canvas.width - 60) + 40; 
+            const py = canvas.height - 40 - ((valY - ry[0]) / (ry[1] - ry[0])) * (canvas.height - 60);
+            return { x: px, y: py };
+        }
+
+        function getValueFromCoords(cx, cy) {
+            const rx = currentCaseDef.rangeX;
+            const ry = currentCaseDef.rangeY;
+            let valX = ((cx - 40) / (canvas.width - 60)) * (rx[1] - rx[0]) + rx[0];
+            let valY = ((canvas.height - 40 - cy) / (canvas.height - 60)) * (ry[1] - ry[0]) + ry[0];
+            
+            valX = Math.max(rx[0], Math.min(rx[1], valX));
+            valY = Math.max(ry[0], Math.min(ry[1], valY));
+            return { x: valX, y: valY };
+        }
+
+        function initCanvas() {
+            canvas.addEventListener('mousedown', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+
+                dragIndex = -1;
+                for (let i = 0; i < dataPoints.length; i++) {
+                    const coords = getCanvasCoords(dataPoints[i].x, dataPoints[i].y);
+                    const dist = Math.sqrt((mouseX - coords.x)**2 + (mouseY - coords.y)**2);
+                    if (dist < 15) { 
+                        isDragging = true;
+                        dragIndex = i;
+                        playSound('click');
+                        return;
+                    }
+                }
+
+                if (document.getElementById('caseSelect').value === 'manual') {
+                    playSound('click');
+                    const vals = getValueFromCoords(mouseX, mouseY);
+                    dataPoints.push({x: vals.x, y: vals.y});
+                    processUpdate();
+                }
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+
+                let hover = false;
+                for (let i = 0; i < dataPoints.length; i++) {
+                    const coords = getCanvasCoords(dataPoints[i].x, dataPoints[i].y);
+                    if (Math.sqrt((mouseX - coords.x)**2 + (mouseY - coords.y)**2) < 15) hover = true;
+                }
+                canvas.style.cursor = hover || isDragging ? 'grab' : 'crosshair';
+
+                if (isDragging && dragIndex > -1) {
+                    canvas.style.cursor = 'grabbing';
+                    const vals = getValueFromCoords(mouseX, mouseY);
+                    dataPoints[dragIndex].x = vals.x;
+                    dataPoints[dragIndex].y = vals.y;
+                    processUpdate(); 
+                }
+            });
+
+            canvas.addEventListener('mouseup', () => { isDragging = false; dragIndex = -1; });
+            canvas.addEventListener('mouseleave', () => { isDragging = false; dragIndex = -1; });
+        }
+
+        function updateTable() {
+            const tbody = document.getElementById('simTableBody');
+            tbody.innerHTML = '';
+            dataPoints.forEach((pt, i) => {
+                const tr = document.createElement('tr');
+                if (i === dragIndex) tr.style.background = 'rgba(14, 165, 233, 0.2)';
+                
+                // Format decimal logic for table view
+                let displayX = currentCaseDef.isIntX ? Math.round(pt.x) : pt.x.toFixed(1);
+                let displayY = currentCaseDef.isIntY ? Math.round(pt.y) : pt.y.toFixed(1);
+
+                tr.innerHTML = `
+                    <td class="text-center">${i + 1}</td>
+                    <td class="text-center">${displayX}</td>
+                    <td class="text-center">${displayY}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function drawChart() {
+            if(!currentCaseDef) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+            for(let i=0; i<=10; i++) {
+                const x = 40 + i*((canvas.width-60)/10);
+                const y = 20 + i*((canvas.height-60)/10);
+                ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, canvas.height-40); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(canvas.width-20, y); ctx.stroke();
+            }
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(currentCaseDef.xAxisLabel, 40 + (canvas.width - 60) / 2, canvas.height - 10);
+            ctx.save();
+            ctx.translate(15, 20 + (canvas.height - 60) / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText(currentCaseDef.yAxisLabel, 0, 0);
+            ctx.restore();
+
+            if (dataPoints.length >= 2) {
+                const stats = calculatePearsonAndRegression();
+                if (stats && !isNaN(stats.slope) && isFinite(stats.slope)) {
+                    const { slope, intercept } = stats;
+                    const rx = currentCaseDef.rangeX;
+                    const y1 = slope * rx[0] + intercept;
+                    const pt1 = getCanvasCoords(rx[0], y1);
+                    const y2 = slope * rx[1] + intercept;
+                    const pt2 = getCanvasCoords(rx[1], y2);
+                    
+                    ctx.beginPath(); ctx.strokeStyle = 'rgba(16, 185, 129, 0.4)'; ctx.lineWidth = 4;
+                    ctx.moveTo(pt1.x, pt1.y); ctx.lineTo(pt2.x, pt2.y); ctx.stroke();
+                }
+            }
+
+            dataPoints.forEach((pt, i) => {
+                const coords = getCanvasCoords(pt.x, pt.y);
+                ctx.beginPath();
+                ctx.arc(coords.x, coords.y, i === dragIndex ? 10 : 7, 0, Math.PI * 2);
+                ctx.fillStyle = i === dragIndex ? '#f59e0b' : '#0ea5e9'; 
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+            });
+        }
+
+        function calculatePearsonAndRegression() {
+            const n = dataPoints.length;
+            if (n === 0) return null;
+
+            let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0, sumY2 = 0;
+            dataPoints.forEach(pt => {
+                sumX += pt.x; sumY += pt.y; sumXY += pt.x * pt.y;
+                sumX2 += pt.x * pt.x; sumY2 += pt.y * pt.y;
+            });
+
+            const num = (n * sumXY) - (sumX * sumY);
+            const denX = (n * sumX2) - (sumX * sumX);
+            const denY = (n * sumY2) - (sumY * sumY);
+            const den = Math.sqrt(denX * denY);
+            
+            let r = 0;
+            if (den !== 0) r = num / den;
+
+            let slope = 0;
+            if(denX !== 0) slope = num / denX;
+            const intercept = (sumY - slope * sumX) / n;
+
+            return { n, sumX, sumY, sumX2, sumY2, sumXY, num, den, r, slope, intercept };
+        }
+
+        function updateStats() {
+            const n = dataPoints.length;
+            document.getElementById('stat-n').innerText = n;
+            
+            const els = ['sumX', 'sumY', 'sumX2', 'sumY2', 'sumXY', 'num', 'den'];
+            
+            if (n < 2) {
+                els.forEach(id => document.getElementById(`stat-${id}`).innerText = "0.00");
+                document.getElementById('stat-r').innerText = "0.000";
+                document.getElementById('stat-r').style.color = "var(--text-main)";
+                document.getElementById('stat-interpretation').innerText = "Butuh minimal 2 titik data.";
+                return;
+            }
+
+            const stats = calculatePearsonAndRegression();
+            
+            document.getElementById('stat-sumX').innerText = stats.sumX.toFixed(2);
+            document.getElementById('stat-sumY').innerText = stats.sumY.toFixed(2);
+            document.getElementById('stat-sumX2').innerText = stats.sumX2.toFixed(2);
+            document.getElementById('stat-sumY2').innerText = stats.sumY2.toFixed(2);
+            document.getElementById('stat-sumXY').innerText = stats.sumXY.toFixed(2);
+            document.getElementById('stat-num').innerText = stats.num.toFixed(2);
+            document.getElementById('stat-den').innerText = stats.den.toFixed(2);
+
+            const r = stats.r;
+            const rDisplay = document.getElementById('stat-r');
+            rDisplay.innerText = r.toFixed(3);
+            
+            const interp = document.getElementById('stat-interpretation');
+            let direction = r > 0 ? "Positif" : "Negatif";
+            let strength = "";
+            let color = "";
+
+            const absR = Math.abs(r);
+            if (absR >= 0.8) { strength = "Sangat Kuat"; color = r > 0 ? "#10b981" : "#ef4444"; }
+            else if (absR >= 0.6) { strength = "Kuat"; color = r > 0 ? "#34d399" : "#f87171"; }
+            else if (absR >= 0.4) { strength = "Sedang"; color = "#fcd34d"; }
+            else if (absR >= 0.2) { strength = "Lemah"; color = "#94a3b8"; }
+            else { strength = "Sangat Lemah / Tidak Ada"; color = "#64748b"; direction="Netral"; }
+
+            if(absR < 0.2) {
+                 interp.innerText = "Tidak ada korelasi yang berarti.";
+            } else {
+                 interp.innerText = `Interpretasi otomatis: ${direction} · ${strength} (|r| = ${absR.toFixed(3)})`;
+            }
+            rDisplay.style.color = color;
+        }
+    </script>
+</body>
+</html>
